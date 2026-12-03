@@ -17,10 +17,16 @@ canvas{display:block;background:#000;image-rendering:pixelated}
 #joyBase.on{opacity:1;transition:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.7);box-sizing:border-box}
 #joyBase.on #joyKnob{background:rgba(255,215,90,.55)}
+#devbox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,4,12,.6);z-index:20}
+#devbox form{background:#5e3618;border:4px solid #2a1606;border-radius:14px;padding:20px 22px;box-shadow:0 8px 0 #1a0d04;color:#ffe8b8;font:bold 18px system-ui,sans-serif;text-align:center;width:min(320px,86vw)}
+#devbox input{display:block;width:100%;box-sizing:border-box;margin:12px 0 6px;padding:10px;font:bold 20px system-ui,sans-serif;border-radius:8px;border:3px solid #2a1606;background:#f3e2bd;color:#2a1606;text-align:center;-webkit-user-select:text;user-select:text}
+#devbox button{margin:8px 6px 0;padding:8px 18px;font:bold 16px system-ui,sans-serif;border-radius:8px;border:3px solid #2a1606;background:#a8703a;color:#ffe8b8;cursor:pointer}
+#devmsg{min-height:20px;font-size:14px;color:#ffb0a0}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
+<div id="devbox"><form id="devform" autocomplete="off"><div>개발자 코드</div><input id="devcode" type="text" maxlength="20" placeholder="코드 입력"><div id="devmsg"></div><button type="submit">확인</button><button type="button" id="devno">취소</button></form></div>
 <div id="touch">
   <div id="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
   <div class="tb" data-k="attack" style="right:96px;bottom:24px">⚔</div>
@@ -66,10 +72,22 @@ const keys={},pressed={},released={};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'down',KeyS:'down',
   KeyJ:'attack',KeyZ:'attack',KeyK:'dash',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyL:'sk1',KeyC:'sk1',KeyU:'sk2',KeyV:'sk2',KeyI:'ult',KeyB:'ult',
   Escape:'pause',KeyP:'pause',Enter:'start',KeyM:'mute'};
+// ---- 개발자 코드 ----
+const DKEY='samdoryu_dev_v1',DEV_CODE='취나물';let devOpen=false,devBack='title',devUsed=false;
+let DEV=(()=>{try{return Object.assign({ult:false,cd:false,god:false,last:-1},JSON.parse(localStorage.getItem(DKEY))||{});}catch(e){return{ult:false,cd:false,god:false,last:-1};}})();
+function devSave(){try{localStorage.setItem(DKEY,JSON.stringify(DEV));}catch(e){}}
+function devActive(){return DEV.ult||DEV.cd||DEV.god;}
+function devAsk(back){devBack=back;devOpen=true;for(const k in keys)release(k);const b=document.getElementById('devbox'),i=document.getElementById('devcode');document.getElementById('devmsg').textContent='';i.value='';b.style.display='flex';setTimeout(()=>i.focus(),30);}
+function devClose(){devOpen=false;document.getElementById('devbox').style.display='none';document.getElementById('devcode').blur();}
+document.getElementById('devform').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('devcode').value.trim();
+  if(v===DEV_CODE){devClose();devUsed=true;sfx('clear');setState('dev');}else{document.getElementById('devmsg').textContent='코드가 틀렸어요';sfx('nope');}});
+document.getElementById('devno').addEventListener('click',()=>devClose());
+document.getElementById('devcode').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();devClose();}});
+function devStart(i){devUsed=true;if(devBack==='title'||!G){G=Object.assign(newGame(),loadSave()||{});}DEV.last=i;devSave();save();startStage(i);}
 function press(a){if(!keys[a])pressed[a]=true;keys[a]=true;}
 function release(a){if(keys[a])released[a]=true;keys[a]=false;}
-addEventListener('keydown',e=>{const a=KEYMAP[e.code];initAudio();if(a){e.preventDefault();if(!e.repeat)press(a);}});
-addEventListener('keyup',e=>{const a=KEYMAP[e.code];if(a){e.preventDefault();release(a);}});
+addEventListener('keydown',e=>{if(devOpen)return;const a=KEYMAP[e.code];initAudio();if(a){e.preventDefault();if(!e.repeat)press(a);}});
+addEventListener('keyup',e=>{if(devOpen)return;const a=KEYMAP[e.code];if(a){e.preventDefault();release(a);}});
 addEventListener('blur',()=>{for(const k in keys)release(k);});
 const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
 if(isTouch)document.getElementById('touch').style.display='block';
@@ -163,7 +181,7 @@ function song(id){
   const mel=[];for(let i=0;i<64;i++)mel.push(R()<(calm?0.35:0.55)?scale[Math.floor(R()*scale.length)]:null);
   return SONG_CACHE[id]={root,prog,mel,dt:calm?0.16:boss?0.105:0.125,boss,calm,id};
 }
-function musicId(){if(state==='title'||state==='rank'||state==='diff'||state==='pick'||state==='victory')return'title';if(state==='shop')return'shop';if(!stage)return null;if(stage.boss)return stage.world===10?'final':'boss';return'w'+stage.world;}
+function musicId(){if((state==='dev'&&devBack==='title')||state==='title'||state==='rank'||state==='diff'||state==='pick'||state==='victory')return'title';if(state==='shop')return'shop';if(!stage)return null;if(stage.boss)return stage.world===10?'final':'boss';return'w'+stage.world;}
 function musicTick(){
   if(!AC||AC.state!=='running')return;musInit();
   MUS.gain.gain.value=muted?0:(state==='pause'?0.2:0.55);
@@ -706,7 +724,7 @@ let cam={x:0,y:0},shake=0,freeze=0,bannerT=0,state='title',stateT=0,menuSel=0,bu
 const isEasy=()=>!!(G&&G.diff==='easy');
 function playerMaxHp(){return(curArmor().hp+lvHp())*(isEasy()?2:1);}
 function newGame(){return{diff:'normal',skills:[1,2],ultK:'moon',coins:0,stars:5,cpStars:5,stageStars0:5,forge:{},owned:{sword:[0],star:[0],armor:[0]},eq:{sword:[0,0,0],star:0,armor:0},lv:1,xp:0,ult:0,unlocked:0,stage:0,kills:0,time:0,cpCoins:0,stageCoins0:0,deaths:0};}
-function save(){try{localStorage.setItem(SKEY,JSON.stringify({coins:G.coins,stars:G.stars,owned:G.owned,eq:G.eq,forge:G.forge,ult:G.ult||0,lv:G.lv,xp:G.xp,unlocked:G.unlocked,kills:G.kills,time:G.time,deaths:G.deaths}));}catch(e){}}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify({coins:G.coins,stars:G.stars,owned:G.owned,eq:G.eq,forge:G.forge,ult:G.ult||0,lv:G.lv,xp:G.xp,unlocked:G.unlocked,kills:G.kills,time:G.time,deaths:G.deaths,diff:G.diff,skills:G.skills,ultK:G.ultK}));}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&(s.up||s.owned)){if(!s.owned){s.owned={sword:[0],star:[0],armor:[0]};s.eq={sword:[0,0,0],star:0,armor:0};}if(!s.owned.sword.includes(0))s.owned.sword.push(0);if(!Array.isArray(s.eq.sword))s.eq.sword=[s.eq.sword|0,s.eq.sword|0,s.eq.sword|0];delete s.up;return s;}}catch(e){}return null;}
 
 function newPlayer(){
@@ -716,7 +734,7 @@ function newPlayer(){
 }
 function updSkillButtons(){try{for(const[k,sl]of[['sk1',0],['sk2',1]]){const el=document.querySelector('[data-k='+k+']');if(el)el.textContent=SKILLS[eqSkill(sl)].short;}const u=document.querySelector('[data-k=ult]');if(u)u.textContent=curUlt().short;}catch(e){}}
 function startStage(i,cp){
-  updSkillButtons();
+  updSkillButtons();if(devUsed){DEV.last=i;devSave();}
   G.stage=i;stage=STAGES[i];lvl=stage.build();
   enemies=[];projs=[];pickups=[];props=[];parts=[];texts=[];ghosts=[];sparks=[];cuts=[];ultFX=null;skillBanner=null;cutIn=null;scrFX={flash:0,line:null};fxList=[];slowT=0;boss=null;winT=0;
   G.bossStarT=9;
@@ -1142,7 +1160,7 @@ function drawSkillHUD(){
   txt(full?curUlt().name+' 준비! '+(isTouch?'':'(I)'):'궁극기 '+curUlt().short+' '+Math.floor(u*100)+'%',10,90,9,full?'#ffd0e0':'#9a90c0');
 }
 function hurtPlayer(d,srcX,force){
-  const p=P;if(p.dead)return;
+  const p=P;if(p.dead)return;if(DEV.god&&devUsed)return;
   if(!force&&(p.inv>0||p.dashT>0))return;
   p.hp-=d;p.inv=1.6+curArmor().inv+(isEasy()?0.6:0);
   if(srcX!=null){const s=(p.x+p.w/2)>=srcX?1:-1;p.vx=s*260;p.vy=-330;p.wallLock=0.18;}
@@ -1466,7 +1484,7 @@ function rankScore(cleared,time){return cleared*100000+Math.max(0,99999-Math.flo
 function stageLabel(n){return n>=STAGES.length?'완주':STAGES[n].name.split(' ')[0];}
 function fmtTime(t){t=Math.floor(t||0);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 function localBest(){try{return JSON.parse(localStorage.getItem(BKEY))||null;}catch(e){return null;}}
-function submitScore(){
+function submitScore(){if(devUsed)return;
   const rec={easy:isEasy(),cleared:G.unlocked,time:Math.round(G.time),kills:G.kills,deaths:G.deaths,score:rankScore(G.unlocked,G.time),at:Date.now()};
   const lb=localBest();if(!lb||rec.score>lb.score){try{localStorage.setItem(BKEY,JSON.stringify(rec));}catch(e){}}
   if(RANK.mode==='web'){webSubmit(rec);return;}
@@ -1587,6 +1605,7 @@ function setState(s){
     if(hasC)B(xs[k++],462,200,48,'이어하기 ('+STAGES[sv.unlocked].name.split(' ')[0]+')',()=>{G=Object.assign(newGame(),sv);startStage(G.unlocked);});
     B(xs[k++],462,200,48,'새 게임',()=>setState('diff'));
     B(xs[k++],462,200,48,'순위',()=>{rankBack='title';setState('rank');});
+    B(824,16,120,36,'개발자',()=>devAsk('title'));
   }else if(s==='diff'){
     const go=d=>{G=newGame();G.diff=d;save();setState('pick');};
     B(150,170,300,250,'',()=>go('easy'),{diffCard:'easy'});B(510,170,300,250,'',()=>go('normal'),{diffCard:'normal'});
@@ -1594,14 +1613,25 @@ function setState(s){
   }else if(s==='pick'){
     skillGrid(B,104);
     B(380,470,200,44,'이 필살기로 시작 ▶',()=>{save();startStage(0);});menuSel=buttons.length-1;
+  }else if(s==='dev'){
+    const T=(k,x,l)=>B(x,96,200,40,l+': '+(DEV[k]?'켜짐':'꺼짐'),()=>{DEV[k]=!DEV[k];devSave();sfx('select');const m=menuSel;setState('dev');menuSel=m;},{on:DEV[k]});
+    T('ult',40,'궁극기 무한');T('cd',260,'쿨타임 0');T('god',480,'무적');
+    ['moon','light','storm'].forEach((k,i)=>B(40+i*220,146,200,40,ULTS[k].name,()=>{G.ultK=k;save();updSkillButtons();sfx('select');const m=menuSel;setState('dev');menuSel=m;},{on:(G.ultK||'moon')===k}));
+    if(devBack==='pause')B(700,121,220,40,'궁극기 바로 쓰기',()=>{devUsed=true;G.ult=ULT_MAX;setState('play');startUlt(P);});
+    for(let w=0;w<10;w++)for(let t=0;t<4;t++){const i=w*4+t;B(40+w*90,234+t*46,82,40,(w+1)+'-'+(t+1),()=>devStart(i),{stageBtn:i,on:i===DEV.last});}
+    const L=DEV.last;let ls=-1;
+    if(L>=0&&L<STAGES.length){ls=buttons.length;B(220,436,300,44,'마지막 단계에서 시작 ('+(Math.floor(L/4)+1)+'-'+(L%4+1)+')',()=>devStart(L));}
+    B(540,436,200,44,'닫기',()=>setState(devBack));
+    menuSel=ls>=0?ls:buttons.findIndex(b=>b.stageBtn===0);
   }else if(s==='rank'){
     if(RANK.mode==='web'){B(270,470,200,44,'돌아가기',()=>setState(rankBack));B(490,470,200,44,'이름 바꾸기',()=>{webName(true);RANK.rows=RANK.rows.slice();const me=RANK.rows.find(r=>r.id===RANK.uid);if(me)webSubmitName();});}
     else B(380,470,200,44,'돌아가기',()=>setState(rankBack));
   }else if(s==='pause'){
-    B(380,220,200,48,'계속하기',()=>setState('play'));
-    B(380,280,200,48,'스테이지 다시',()=>{G.coins=G.stageCoins0;G.stars=G.stageStars0;startStage(G.stage);});
-    B(380,340,200,48,'타이틀로',()=>setState('title'));
-    B(380,400,200,48,'난이도: '+(isEasy()?'쉬움':'보통'),()=>{G.diff=isEasy()?'normal':'easy';const r=P.hp/P.maxHp;P.maxHp=playerMaxHp();P.hp=Math.max(1,Math.round(P.maxHp*r));save();setState('pause');menuSel=3;});
+    B(380,204,200,46,'계속하기',()=>setState('play'));
+    B(380,258,200,46,'스테이지 다시',()=>{G.coins=G.stageCoins0;G.stars=G.stageStars0;startStage(G.stage);});
+    B(380,312,200,46,'타이틀로',()=>setState('title'));
+    B(380,420,200,46,'개발자',()=>devAsk('pause'));
+    B(380,366,200,46,'난이도: '+(isEasy()?'쉬움':'보통'),()=>{G.diff=isEasy()?'normal':'easy';const r=P.hp/P.maxHp;P.maxHp=playerMaxHp();P.hp=Math.max(1,Math.round(P.maxHp*r));save();setState('pause');menuSel=4;});
   }else if(s==='dead'){
     B(350,300,260,48,'체크포인트에서 다시',()=>{G.coins=G.cpCoins;G.stars=G.cpStars;startStage(G.stage,checkpoint);});
     B(350,360,260,48,'타이틀로',()=>setState('title'));
@@ -1653,12 +1683,13 @@ function update(dt){
   try{musicTick();}catch(e){}
   if(state==='play')updPlay(dt);
   else if(state==='clear'){updWorld(dt*0.3);if(stateT>2.2)setState('shop');}
-  else{if(state==='rank'&&pressed.pause){setState(rankBack);}else menuInput();}
+  else{if(state==='rank'&&pressed.pause){setState(rankBack);}else if(state==='dev'&&pressed.pause){setState(devBack);}else menuInput();}
   for(const k in pressed)delete pressed[k];
   for(const k in released)delete released[k];
 }
 function updPlay(dt){
   if(pressed.pause){setState('pause');return;}
+  if(devUsed){if(DEV.ult&&!ultFX&&!P.skill)G.ult=ULT_MAX;if(DEV.cd){P.sk1cd=0;P.sk2cd=0;}}
   scrFX.flash=Math.max(0,scrFX.flash-dt*2.5);if(scrFX.line){scrFX.line.t+=dt;if(scrFX.line.t>0.3)scrFX.line=null;}
   for(const f of fxList){if(f.delay>0)f.delay-=dt;else f.t+=dt;}fxList=fxList.filter(f=>f.t<f.dur);
   if(cutIn){cutIn.t+=dt;if(cutIn.t>0.75)cutIn=null;return;}
@@ -2307,7 +2338,7 @@ function txt(s,x,y,size,col='#fff',align='left',outline=true){
 function drawHUD(){
   for(let i=0;i<P.maxHp;i++)heart(18+i*22,8,1.4,i<P.hp);
   drawSkillHUD();
-  txt('Lv '+G.lv,10,36,11,'#bfe0ff');if(isEasy())txt('쉬움',124,36,10,'#9ff0a0');ctx.fillStyle='#1c1830';ctx.fillRect(46,32,70,6);ctx.fillStyle='#5ab0ff';ctx.fillRect(46,32,Math.round(70*(G.lv>=40?1:G.xp/xpNeed(G.lv))/PX)*PX,6);
+  txt('Lv '+G.lv,10,36,11,'#bfe0ff');if(isEasy())txt('쉬움',124,36,10,'#9ff0a0');if(devUsed&&devActive())txt('DEV',152,36,10,'#ff9adf');ctx.fillStyle='#1c1830';ctx.fillRect(46,32,70,6);ctx.fillStyle='#5ab0ff';ctx.fillRect(46,32,Math.round(70*(G.lv>=40?1:G.xp/xpNeed(G.lv))/PX)*PX,6);
   drawCoin(VW-72,18,gtime,1.1);txt(String(G.coins),VW-62,18,15,'#ffe066');
   txt(stage.name,VW/2,15,10,'rgba(255,255,255,0.8)','center');
   if(boss&&!boss.dead){
@@ -2357,8 +2388,8 @@ function shopBG(){
 }
 function drawButtons(){
   buttons.forEach((b,i)=>{if(b.up||b.tab||b.item!=null||b.slot!=null||b.forge!=null||b.diffCard||b.skillCard||b.ultCard)return;const sel=i===menuSel;
-    woodBox(b.x,b.y,b.w,b.h,{r:10,plank:b.h,base:sel?'#a8703a':'#7a4a22',sel,noNails:b.w<160});
-    carved(b.label,b.x+b.w/2,b.y+b.h/2+1,18,sel?'#ffe8a8':WOOD.cream);});
+    woodBox(b.x,b.y,b.w,b.h,{r:10,plank:b.h,base:sel?'#a8703a':b.on?'#3f6a2a':'#7a4a22',sel,noNails:b.w<160});
+    carved(b.label,b.x+b.w/2,b.y+b.h/2+1,b.h<42?16:18,sel?'#ffe8a8':b.on?'#d8ffb0':WOOD.cream);});
 }
 
 // ================= 화면 그리기 =================
@@ -2405,16 +2436,24 @@ function drawWorld(){
 }
 function render(){
   textQ=[];
-  if(state==='title'||state==='rank'||state==='diff'||state==='pick'){drawTitle(state);return;}
+  if(state==='title'||state==='rank'||state==='diff'||state==='pick'||(state==='dev'&&devBack==='title')){drawTitle(state);return;}
   drawWorld();
   beginMain();
   if(state==='play'){drawBanner();drawScrFX();drawCombo();drawUltFX();if(ultFX&&ultFX.t>1.95)drawFXList();drawCutIn();if(ultFX&&scrFX.flash>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(0.9,scrFX.flash)+')';ctx.fillRect(0,0,W,H);}}
-  if(state==='pause'){dim(0.55);woodBox(330,110,300,370,{r:16,plank:46,base:'#5e3618'});woodSign(W/2-120,120,240,70,96);carved('일시정지',W/2,156,32);drawButtons();}
+  if(state==='pause'){dim(0.55);woodBox(330,110,300,390,{r:16,plank:46,base:'#5e3618'});woodSign(W/2-120,120,240,70,96);carved('일시정지',W/2,156,32);drawButtons();}
   else if(state==='dead'){dim(0.6);txt('쓰러졌다…',W/2,190,48,'#ff8a8a','center');txt('별빛은 아직 꺼지지 않았다',W/2,245,18,'#ddd','center');drawButtons();}
   else if(state==='clear'){dim(Math.min(0.5,stateT));txt('스테이지 클리어!',W/2,H/2-30,52,'#ffe066','center');txt('+'+(G.coins-G.stageCoins0)+' 코인',W/2,H/2+30,22,'#fff','center');}
+  else if(state==='dev')drawDev();
   else if(state==='shop')drawShop();
   else if(state==='victory')drawVictory();
   flushText();
+}
+function drawDev(){
+  dim(0.5);woodBox(20,20,920,500,{r:16,plank:50,base:'#5e3618'});woodSign(W/2-150,-4,300,62,96);carved('개발자 메뉴',W/2,28,26,'#ffd98a');
+  txt('궁극기 실험',40,78,13,'#ffe0a0');txt('궁극기 종류 (지금: '+curUlt().name+')',40,200,13,'#ffe0a0');
+  txt('단계 이동 — 열: 월드, 줄: 단계 (x-4 = 보스)',40,222,13,'#ffe0a0');
+  drawButtons();
+  txt('개발자 모드로 깬 기록은 순위에 올라가지 않아요 · Esc 닫기',W/2,500,12,'rgba(255,240,210,0.75)','center');
 }
 function dim(a){ctx.fillStyle='rgba(8,6,16,'+a+')';ctx.fillRect(0,0,W,H);}
 function drawTitle(rank){
@@ -2433,6 +2472,7 @@ function drawTitle(rank){
   if(rank==='rank'){drawRank();flushText();return;}
   if(rank==='diff'){drawDiff();flushText();return;}
   if(rank==='pick'){drawPick();flushText();return;}
+  if(rank==='dev'){drawDev();flushText();return;}
   const sw=Math.sin(gtime*1.2)*0.012;ctx.save();ctx.translate(W/2,0);ctx.rotate(sw);ctx.translate(-W/2,0);
   woodSign(W/2-280,26,560,118,0);carved('삼도류 검사',W/2,76,64,'#ffd98a');
   woodBox(W/2-120,128,240,30,{r:6,plank:30,base:'#5e3618',noNails:true});carved('THREE-SWORD STYLE',W/2,143,15,'#e8d0a0');ctx.restore();
