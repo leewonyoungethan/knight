@@ -1832,41 +1832,39 @@ function spr(S,x,y,face=1,white=false,k=1){
 // 스프라이트 기준 픽셀 찍기 (좌우 반전 지원)
 function pxl(sx,sy,sw,face,c,r,col,w=1,h=1){ctx.fillStyle=col;const cc=face>0?c:sw-c-w;ctx.fillRect(sx+cc*PX,sy+r*PX,w*PX,h*PX);}
 
-const KPAL={n:'#3c3654',L:'#ffe9a8',Y:'#ffb43a',O:'#fffbe8',c:'#f2ead8',h:'#2a2238',H:'#5a4a86',f:'#f8d6b4',F:'#e0a888',p:'#f4a0a0',E:'#ffffff',e:'#1b1e2b',y:'#ffd23f',o:'#d18e0b',w:'#f6f9ff',s:'#c3cce0',d:'#7d87a3',k:'#23263a',r:'#3a2a52',R:'#1c1430',v:'#c8283a',b:'#262236',B:'#120e1c',g:'#ffe98a'};
-// 등불 신사 루멘: 키 큰 신사, 머리는 옛날 거리 등불 (12×24)
+const KPAL={e:'#2a1408',p:'#ff7a7a',n:'#3c3654',L:'#ffe9a8',Y:'#ffb43a',O:'#fffbe8',c:'#f2ead8',h:'#2a2238',H:'#5a4a86',f:'#f8d6b4',F:'#e0a888',p:'#f4a0a0',E:'#ffffff',e:'#1b1e2b',y:'#ffd23f',o:'#d18e0b',w:'#f6f9ff',s:'#c3cce0',d:'#7d87a3',k:'#23263a',r:'#3a2a52',R:'#1c1430',v:'#c8283a',b:'#262236',B:'#120e1c',g:'#ffe98a'};
+// 등불 신사 루멘: 큰 등불 머리의 귀여운 꼬마 신사 (12×21)
 const KTOP=[
-  '.....k......',
-  '.....d......',
+  '.....kk.....',
   '....kddk....',
-  '...kdsddk...',
-  '..kssssssk..',
-  '...dLLLLd...',
-  '...dLYYLd...',
-  '...dYOOYd...',
-  '...dYOOYd...',
-  '...dLYYLd...',
-  '..kssssssk..',
+  '...kdssdk...',
+  '..kdssssdk..',
+  '.kddddddddk.',
+  '..dLLLLLLd..',
+  '..dLLLLLLd..',
+  '..dLeLLeLd..',
+  '..dpeYYepd..',
+  '..dLYOOYLd..',
+  '..dLLYYLLd..',
+  '.kddddddddk.',
   '....kddk....',
-  '.....dd.....',
-  '....cwcwk...',
-  '...bnwvwnb..',
-  '..bbnccvnb..',
-  '.rbbncvcnb..',
-  '.rbbbnvnbb..',
-  'rRbbbbnbbb..',
-  'rR.bbkkkb...',
+  '...wvcvw....',
+  '..rbnccnb...',
+  '.rRbnccnb...',
+  '.rRbbnnbb...',
+  '..R.bkkb....',
 ];
 const KLEGS={
-  idle:['...nb.nb....','...bb.bb....','...bb.bb....','..BBB.BBB...'],
-  a:['...nb..nb...','..bb....bb..','.bb......bb.','BB.......BB.'],
-  b:['....nbnb....','....bb.b....','....bb.b....','...BBB.BB...'],
-  c:['...nb.nb....','..bb...bb...','..bb...bb...','.BB....BB...'],
-  jump:['...nbbnb....','....bb.b....','....bBb.....','....BB.B....'],
-  fall:['...nb.nb....','..bb...bb...','.bb.....bb..','.BB.....BB..'],
+  idle:['....b..b....','....b..b....','...BB..BB...'],
+  a:['...b....b...','..b......b..','.BB.....BB..'],
+  b:['....b.b.....','....b.b.....','...BB.BB....'],
+  c:['....b..b....','...b...b....','..BB...BB...'],
+  jump:['....bbb.....','.....b.b....','....BB.B....'],
+  fall:['...b....b...','...b....b...','..BB....BB..'],
 };
 const KS={};for(const k in KLEGS)KS[k]=makeSprite(KTOP.concat(KLEGS[k]),KPAL);
 // 망토 펄럭임용 프레임 (달릴 때 망토가 뒤로)
-const KTOP_RUN=KTOP.map((r,i)=>i===16?'rrbbncvcnb..':i===17?'RRbbbnvnbb..':i===18?'RRRbbbnbbb..':i===19?'.R.bbkkkb...':r);
+const KTOP_RUN=KTOP.map((r,i)=>i===14?'rrrbnccnb...':i===15?'RRrbnccnb...':i===16?'.RRbbnnbb...':i===17?'..R.bkkb....':r);
 for(const k of['a','b','c'])KS[k]=makeSprite(KTOP_RUN.concat(KLEGS[k]),KPAL);
 const KSA={};
 function knightSet(ai){if(KSA[ai])return KSA[ai];const A=ARMORS[ai],pal=Object.assign({},KPAL,{w:A.w,s:A.s,d:A.d}),set={};
@@ -2106,8 +2104,8 @@ function drawBlade(pvx,pvy,face,a,len,ext,SW=curSword(),hand='#c3cce0'){
 function knightGeom(x,y,face,o){
   const atk=o.atkT>0,pose=atk?swordPose(o):null,lean=pose?pose.lean:0;
   const bob=(!o.onG||Math.abs(o.vx||0)>20||atk)?0:(Math.floor((o.anim||0)*2)%2);
-  const lx=Math.round(x/PX-6)+lean*face,ly=Math.round(y/PX-24+bob);
-  return{lx,ly,pose,pvx:lx+(face>0?7:4),pvy:ly+16};
+  const lx=Math.round(x/PX-6)+lean*face,ly=Math.round(y/PX-21+bob);
+  return{lx,ly,pose,pvx:lx+(face>0?7:4),pvy:ly+15};
 }
 function drawKnight(x,y,face,o,alpha=1,sil=null){
   const S=knightSet(o.armor!=null?o.armor:(G.eq?G.eq.armor:0))[knightFrame(o)],g=knightGeom(x,y,face,o),sx=g.lx*PX,sy=g.ly*PX,SW=o.sword!=null?SWORDS[o.sword]:curSword(),AR=ARMORS[o.armor!=null?o.armor:(G.eq?G.eq.armor:0)];
@@ -2139,11 +2137,12 @@ function drawKnight(x,y,face,o,alpha=1,sil=null){
   const back=g.pose&&(g.pose.ph===0)&&!o.atkDown&&o.combo!==3;
   // 왼손 칼 (몸 뒤)
   if(g.pose){const p=g.pose,a2=o.combo===4?p.a+Math.PI:o.combo===3?p.a+0.45:o.atkDown?p.a+0.5:o.combo===2?p.a-0.8:p.a+0.8;drawBlade(g.pvx-face*3,g.pvy+1,face,a2,p.len-1,p.ext,SW2,AR.d);}
-  else if(!o.sliding){const q=(c,r,col)=>pxl(sx,sy,12,face,c,r,col,1,1);q(3,16,AR.d);q(3,17,SW2.guard);q(2,17,SW2.guard);for(let i=0;i<4;i++)q(2-i,18+i,SW2.blade);}
+  else if(!o.sliding){const q=(c,r,col)=>pxl(sx,sy,12,face,c,r,col,1,1);q(3,15,AR.d);q(3,16,SW2.guard);q(2,16,SW2.guard);for(let i=0;i<4;i++)q(2-i,17+i,SW2.blade);}
   if(g.pose&&back)drawBlade(g.pvx,g.pvy-1,face,g.pose.a,g.pose.len,g.pose.ext,SW,AR.s);
   ctx.drawImage(face>0?S.c:S.f,sx,sy,S.w*PX,S.h*PX);
   // 등불 불꽃 일렁임
-  {const fl=Math.floor(gtime*9+(o.ghost?0:1))%3;if(fl===0){P_(5,6,'#fffbe8',1,1);P_(6,8,'#ffb43a',1,1);}else if(fl===1){P_(6,6,'#fffbe8',1,1);P_(5,8,'#ffd27a',1,1);}else{P_(5,6,'#ffd27a',2,1);}}
+  {const fl=Math.floor(gtime*9+(o.ghost?0:1))%3;if(fl===0){P_(5,9,'#fffbe8',1,1);P_(6,10,'#ffb43a',1,1);}else if(fl===1){P_(6,9,'#fffbe8',1,1);P_(5,10,'#ffd27a',1,1);}else{P_(5,9,'#ffd27a',2,1);}
+    if(!o.ghost&&(gtime%3.3)<0.13){P_(4,7,'#ffe9a8',1,1);P_(7,7,'#ffe9a8',1,1);}}
   // 세 번째 칼: 등불 고리에 걸어 휘둘러요
   {const ex=Math.min(4,bladeExtra(SW3)),L=6+ex+(o.combo===3&&o.atkT>0?2:0);P_(10,7,'#6b4a2b',1,1);P_(11,6,SW3.guard,1,3);P_(12,7,SW3.blade,L,1);P_(12,8,SW3.edge,L-1,1);}
   if(g.pose){
@@ -2151,10 +2150,10 @@ function drawKnight(x,y,face,o,alpha=1,sil=null){
     if(!back)drawBlade(g.pvx,g.pvy,face,g.pose.a,g.pose.len,g.pose.ext,SW,AR.s);
     const ca=Math.cos(g.pose.a)*face,sa=Math.sin(g.pose.a);lp(g.pvx+Math.round(ca*(g.pose.ext*0.5)),g.pvy+Math.round(sa*(g.pose.ext*0.5)),AR.s);
   }else if(o.throwT>0){
-    const sc=curStar().col;P_(8,15,AR.s,4,2);if(o.throwT>0.1){P_(12,14,sc,1,3);P_(11,15,sc,3,1);}
-    P_(9,17,SW.guard,2,1);P_(10,18,SW.blade,1,1);P_(11,19,SW.blade,1,1);P_(12,20,SW.edge,1,1);
-  }else if(o.sliding){P_(8,15,AR.s,1,2);P_(8,14,SW.guard,2,1);P_(9,8,SW.blade,1,6);}
-  else{const ex=Math.min(3,bladeExtra(SW));P_(8,15,AR.s,2,2);P_(9,17,SW.guard,2,1);P_(9,16,'#6b4a2b',1,1);for(let i=0;i<3+ex;i++)P_(10+i,18+i,SW.blade,1,1);P_(13+ex,21+ex,SW.edge,1,1);}
+    const sc=curStar().col;P_(8,14,AR.s,4,2);if(o.throwT>0.1){P_(12,13,sc,1,3);P_(11,14,sc,3,1);}
+    P_(9,16,SW.guard,2,1);P_(10,17,SW.blade,1,1);P_(11,18,SW.blade,1,1);P_(12,19,SW.edge,1,1);
+  }else if(o.sliding){P_(8,14,AR.s,1,2);P_(8,13,SW.guard,2,1);P_(9,7,SW.blade,1,6);}
+  else{const ex=Math.min(3,bladeExtra(SW));P_(8,14,AR.s,2,2);P_(9,16,SW.guard,2,1);P_(9,15,'#6b4a2b',1,1);for(let i=0;i<3+ex;i++)P_(10+i,17+i,SW.blade,1,1);P_(13+ex,20+ex,SW.edge,1,1);}
   ctx.restore();
 }
 function drawSword(){ctx.fillStyle='#6b4a2b';ctx.fillRect(-4,-2,6,4);ctx.fillStyle='#ffd23f';ctx.fillRect(2,-6,4,12);ctx.fillStyle='#f6f9ff';ctx.fillRect(6,-2,22,4);ctx.fillRect(28,0,2,2);ctx.fillStyle='#aebbd8';ctx.fillRect(6,0,22,2);}
@@ -2451,7 +2450,7 @@ function drawWorld(){
 const DARK_TH={cave:0.55,castle:0.4,ruins:0.5,void:0.55,lava:0.35,swamp:0.4,forest:0.25,desert:0.15,snow:0.2,sky:0.12};
 function lanternLight(){
   if(!P||P.dead)return;const c=mainCtx;c.setTransform(RS,0,0,RS,0,0);
-  const hx=(P.x+P.w/2-cam.x)*ZOOM,hy=(P.y+P.h-cam.y)*ZOOM-16.5*PX*ZOOM,fl=1+Math.sin(gtime*11)*0.04+Math.sin(gtime*23)*0.03;
+  const hx=(P.x+P.w/2-cam.x)*ZOOM,hy=(P.y+P.h-cam.y)*ZOOM-11.5*PX*ZOOM,fl=1+Math.sin(gtime*11)*0.04+Math.sin(gtime*23)*0.03;
   const dk=DARK_TH[stage&&stage.theme]||0.3;
   if(dk>0){const v=c.createRadialGradient(hx,hy,90*fl,hx,hy,620);v.addColorStop(0,'rgba(6,4,14,0)');v.addColorStop(1,'rgba(6,4,14,'+dk+')');c.fillStyle=v;c.fillRect(0,0,W,H);}
   c.globalCompositeOperation='lighter';
@@ -2492,7 +2491,7 @@ function drawTitle(rank){
   ctx.fillStyle='#ff2a4a';ctx.beginPath();ctx.arc(mx,my,r+6,0,7);ctx.fill();ctx.fillStyle='#ffd0e0';ctx.beginPath();ctx.arc(mx,my,r,0,7);ctx.fill();
   ctx.fillStyle='#04000a';ctx.beginPath();ctx.arc(mx-r*0.3,my-r*0.1,r*0.95,0,7);ctx.fill();
   ctx.fillStyle='#0c0818';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,430);ctx.lineTo(300,410);ctx.lineTo(420,392);ctx.lineTo(540,392);ctx.lineTo(660,410);ctx.lineTo(W,430);ctx.lineTo(W,H);ctx.fill();
-  {const fl=1+Math.sin(gtime*9)*0.05,g=ctx.createRadialGradient(mx-3,295,8,mx-3,295,210*fl);g.addColorStop(0,'rgba(255,200,110,0.55)');g.addColorStop(0.4,'rgba(255,150,50,0.18)');g.addColorStop(1,'rgba(255,140,40,0)');ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(mx-230,110,460,460);ctx.globalCompositeOperation='source-over';}
+  {const fl=1+Math.sin(gtime*9)*0.05,g=ctx.createRadialGradient(mx-3,325,8,mx-3,325,210*fl);g.addColorStop(0,'rgba(255,200,110,0.55)');g.addColorStop(0.4,'rgba(255,150,50,0.18)');g.addColorStop(1,'rgba(255,140,40,0)');ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(mx-230,110,460,460);ctx.globalCompositeOperation='source-over';}
   const k=6;ctx.imageSmoothingEnabled=false;ctx.drawImage(FG.c,VW/2/PX-16,300/PX-26,32,28,mx-16*k,394-26*k,32*k,28*k);
   for(let i=0;i<14;i++){const a=gtime*0.4+i*0.45,rr2=120+hash(i+20)*90,fx=mx+Math.cos(a+i)*rr2,fy=330+Math.sin(a*1.3+i)*rr2*0.45;ctx.globalAlpha=0.5+0.5*Math.sin(gtime*3+i);ctx.fillStyle=i%2?'#ffd27a':'#fff3c0';ctx.fillRect(fx,fy,3,3);}ctx.globalAlpha=1;
   for(let i=0;i<24;i++){const a=hash(i)*W,y=H-((gtime*(20+hash(i+3)*30)+hash(i+7)*H)%H);ctx.fillStyle=i%3?'#9a5cff':'#ff3a5a';ctx.fillRect(a,y,3,3);}
